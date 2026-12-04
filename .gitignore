@@ -16,6 +16,7 @@ Thumbs.db
 # 점검 결과·백업 파일 (회사 보안 약점 정보이므로 올리지 않음)
 ISMS-P_*.csv
 ISMS-P_*.json
+ISMS-P_*.md
 증적자료/
 
 dist/

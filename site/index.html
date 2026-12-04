@@ -258,6 +258,7 @@ main{padding-bottom:86px}
 .info-body .term.warn-term p{color:var(--fg)}
 
 .meta-row{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:8px}
+.meta-row label.wide{flex:1 1 100%}
 .meta-row label{display:flex; flex-direction:column; gap:5px; font-size:15px; color:var(--fg-muted); flex:1; min-width:140px}
 .meta-row input{
   border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--fg);
@@ -315,7 +316,7 @@ header.top{padding-bottom:0}
   .tabs{flex-wrap:nowrap; gap:0}
   .tabs a{flex:1; padding:9px 2px; font-size:14px; text-align:center; white-space:nowrap}
   .export-row .big-btn{flex:1 1 40%; justify-content:center; padding:11px 8px; font-size:14px}
-  .export-row .big-btn:first-child{flex-basis:100%}
+  .export-row .big-btn:first-child, #downloadReportBtn{flex-basis:100%}
 }
 
 @media (prefers-reduced-motion:reduce){ *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;} }
@@ -365,7 +366,7 @@ header.top{padding-bottom:0}
 (function(){
   "use strict";
   var STORAGE_KEY = "ismsp-selfcheck-v1";
-  var state = { scope: "ismsp", statuses: {}, notes: {}, actions: {}, meta: { company: "", inspector: "", date: "" }, lastSaved: null };
+  var state = { scope: "ismsp", statuses: {}, notes: {}, actions: {}, meta: { company: "", range: "", inspector: "", date: "" }, lastSaved: null };
   var DATA = null;
 
   function loadState(){
@@ -542,10 +543,11 @@ header.top{padding-bottom:0}
     html += '<h2>📝 점검 정보</h2>';
     html += '<div class="meta-row">';
     html += '<label>회사명<input type="text" id="metaCompany" value="' + esc(state.meta.company) + '" placeholder="예: (주)샘플"></label>';
+    html += '<label class="wide">인증범위<input type="text" id="metaRange" value="' + esc(state.meta.range) + '" placeholder="예: 대표 홈페이지 서비스 운영 (인프라·개발·고객센터 포함)"></label>';
     html += '<label>점검자<input type="text" id="metaInspector" value="' + esc(state.meta.inspector) + '" placeholder="예: 홍길동"></label>';
     html += '<label>점검일자<input type="date" id="metaDate" value="' + esc(state.meta.date) + '"></label>';
     html += '</div>';
-    html += '<p class="hint">여기 입력한 내용은 "결과 복사"·CSV에 자동으로 포함됩니다.</p>';
+    html += '<p class="hint">여기 입력한 내용은 보고서·결과 복사·CSV에 자동으로 포함됩니다.</p>';
     html += '<p class="hint">마지막 저장: <b id="lastSavedBox">' + formatSavedTime(state.lastSaved) + '</b></p>';
     html += '</div>';
 
@@ -581,8 +583,8 @@ header.top{padding-bottom:0}
     root.querySelectorAll("[data-start]").forEach(function(b){
       b.addEventListener("click", function(){ location.hash = "#overview"; });
     });
-    ["metaCompany", "metaInspector", "metaDate"].forEach(function(id){
-      var key = id === "metaCompany" ? "company" : id === "metaInspector" ? "inspector" : "date";
+    ["metaCompany", "metaRange", "metaInspector", "metaDate"].forEach(function(id){
+      var key = { metaCompany: "company", metaRange: "range", metaInspector: "inspector", metaDate: "date" }[id];
       var el = document.getElementById(id);
       if(el) el.addEventListener("input", function(){ state.meta[key] = el.value; saveState(); });
     });
@@ -616,6 +618,7 @@ header.top{padding-bottom:0}
     }
     html += '<div class="export-row">';
     html += '<button class="big-btn" id="downloadCsvBtnMain">📥 엑셀용 파일 다운로드 (CSV)</button>';
+    html += '<button class="big-btn" id="downloadReportBtn">📑 보고서 다운로드 (MD)</button>';
     html += '<button class="big-btn" id="exportBtnMain">📋 결과 복사</button>';
     html += '<button class="big-btn" id="exportCsvBtnMain">📄 CSV 복사</button>';
     html += '</div>';
@@ -680,6 +683,8 @@ header.top{padding-bottom:0}
         location.hash = "#" + row.getAttribute("data-goto");
       });
     });
+    var reportBtn = document.getElementById("downloadReportBtn");
+    if(reportBtn) reportBtn.addEventListener("click", downloadReport);
     var exportBtnMain = document.getElementById("exportBtnMain");
     if(exportBtnMain) exportBtnMain.addEventListener("click", exportReport);
     var exportCsvBtnMain = document.getElementById("exportCsvBtnMain");
@@ -978,6 +983,7 @@ header.top{padding-bottom:0}
     var lines = [];
     lines.push("ISMS-P 자가진단 결과 (" + (state.scope === "isms" ? "ISMS 80개" : "ISMS-P 101개") + " 기준)");
     if(state.meta.company) lines.push("회사명: " + state.meta.company);
+    if(state.meta.range) lines.push("인증범위: " + state.meta.range);
     if(state.meta.inspector) lines.push("점검자: " + state.meta.inspector);
     if(state.meta.date) lines.push("점검일자: " + state.meta.date);
     lines.push("점검 진행률 " + stats.answered + "/" + stats.total + " · 충족률 " + (stats.pct === null ? "—" : stats.pct + "%") + " · 미흡 " + stats.unmet + "건 · 부분충족 " + stats.partial + "건");
@@ -1003,6 +1009,60 @@ header.top{padding-bottom:0}
     copyToClipboard(text, "결과를 클립보드에 복사했습니다");
   }
 
+  // 마크다운 표 안에서 줄바꿈·| ·태그가 표를 깨거나 해석되지 않게 한다
+  function mdCell(v){
+    return String(v == null || v === "" ? "-" : v).replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/</g, "&lt;").replace(/\r?\n/g, "<br>");
+  }
+  function mdRow(cells){ return "| " + cells.map(mdCell).join(" | ") + " |"; }
+  function mdTable(head, rows){
+    return [mdRow(head), "|" + head.map(function(){ return "---"; }).join("|") + "|"].concat(rows.map(mdRow));
+  }
+
+  function buildReport(){
+    var items = itemsInScope(), stats = computeStats(items), m = state.meta;
+    var count = function(list, s){ return list.filter(function(it){ return (state.statuses[it.code] || "") === s; }).length; };
+    var rate = function(list){ var p = computeStats(list).pct; return p === null ? "-" : p + "%"; };
+    var lines = ["# ISMS-P 자가진단 보고서", ""];
+    lines = lines.concat(mdTable(["구분", "내용"], [
+      ["회사명", m.company], ["인증범위", m.range],
+      ["점검 기준", state.scope === "isms" ? "ISMS (80개)" : "ISMS-P (101개)"],
+      ["점검자", m.inspector], ["점검일자", m.date], ["작성 시각", formatSavedTime(new Date().toISOString())]
+    ]), "");
+
+    lines.push("## 1. 점검 결과 요약", "");
+    lines.push("평가 " + stats.answered + " / " + stats.total + "건 · 충족률 " + rate(items) + " (해당없음·미평가 제외, 부분충족은 0.5)", "");
+    var sumRow = function(name, list){ return [name, list.length, count(list, "met"), count(list, "partial"), count(list, "unmet"), count(list, "na"), count(list, ""), rate(list)]; };
+    var rows = domainsInScope().map(function(d){ return sumRow(d.id + ". " + d.name, items.filter(function(it){ return it.domain === d.id; })); });
+    rows.push(sumRow("합계", items));
+    lines = lines.concat(mdTable(["영역", "항목", "충족", "부분충족", "미흡", "해당없음", "미평가", "충족률"], rows), "");
+
+    var todo = todoItems();
+    lines.push("## 2. 보완 대상 (" + todo.length + "건)", "");
+    if(todo.length){
+      lines = lines.concat(mdTable(["코드", "항목", "상태", "미흡사항", "담당자", "조치 예정일"], todo.map(function(it){
+        var a = actionOf(it.code);
+        return [it.code, it.title, statusLabel(state.statuses[it.code]), a.gap, a.owner, a.due];
+      })), "");
+    } else {
+      lines.push("미흡·부분충족으로 표시한 항목이 없습니다.", "");
+    }
+
+    lines.push("## 3. 전체 항목", "");
+    domainsInScope().forEach(function(d){
+      lines.push("### " + d.id + ". " + d.name, "");
+      lines = lines.concat(mdTable(["코드", "항목", "상태", "참고 메모"], items.filter(function(it){ return it.domain === d.id; }).map(function(it){
+        return [it.code, it.title, statusLabel(state.statuses[it.code]), state.notes[it.code]];
+      })), "");
+    });
+    lines.push("---", "", "※ 비공식 자가점검 결과입니다. 4단계 평가는 이 도구의 자체 척도이며 공식 인증 심사 결과와 다를 수 있습니다.", "");
+    return lines.join("\n");
+  }
+
+  function fileName(prefix, ext){
+    return sanitizeFolderName([prefix, state.meta.company, state.meta.date].filter(Boolean).join("_")) + ext;
+  }
+  function downloadReport(){ saveFile(fileName("ISMS-P_보고서", ".md"), buildReport()); }
+
   function csvEscape(v){
     v = String(v == null ? "" : v);
     // 엑셀이 메모를 수식으로 실행하지 않도록 앞에 ' 를 붙인다
@@ -1016,6 +1076,7 @@ header.top{padding-bottom:0}
     var items = todoOnly ? todoItems() : itemsInScope();
     var rows = [
       ["회사명", state.meta.company || ""],
+      ["인증범위", state.meta.range || ""],
       ["점검자", state.meta.inspector || ""],
       ["점검일자", state.meta.date || ""],
       [],
@@ -1039,8 +1100,7 @@ header.top{padding-bottom:0}
 
   function downloadCSV(todoOnly){
     todoOnly = todoOnly === true;
-    var name = [todoOnly ? "ISMS-P_보완목록" : "ISMS-P_자가진단", state.meta.company, state.meta.date].filter(Boolean).join("_");
-    saveFile(sanitizeFolderName(name) + ".csv", exportCSV(todoOnly));
+    saveFile(fileName(todoOnly ? "ISMS-P_보완목록" : "ISMS-P_자가진단", ".csv"), exportCSV(todoOnly));
   }
 
   function backupData(){
@@ -1051,7 +1111,7 @@ header.top{padding-bottom:0}
   function parseBackup(text){
     var raw = JSON.parse(text.replace(/^\uFEFF/, ""));
     if(!raw || raw.app !== "isms-p-selfcheck") throw new Error("not a backup");
-    var out = { scope: raw.scope === "isms" ? "isms" : "ismsp", statuses: {}, notes: {}, actions: {}, meta: { company: "", inspector: "", date: "" } };
+    var out = { scope: raw.scope === "isms" ? "isms" : "ismsp", statuses: {}, notes: {}, actions: {}, meta: { company: "", range: "", inspector: "", date: "" } };
     var str = function(v){ return typeof v === "string" ? v : ""; };
     DATA.items.forEach(function(it){
       var c = it.code;
