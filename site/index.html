@@ -294,6 +294,30 @@ header.top{padding-bottom:0}
 .item-card{scroll-margin-top:180px}
 .area-section{scroll-margin-top:180px}
 
+.badge{display:inline-block; min-width:20px; padding:0 6px; border-radius:10px; background:var(--bad); color:#fff; font-size:12.5px; line-height:20px; text-align:center}
+@media (max-width:760px){
+  .overview-grid.todo-grid{grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px}
+  .todo-grid .stat-card{padding:10px 8px; text-align:center}
+  .todo-grid .stat-card .label{font-size:12.5px; margin-bottom:0}
+  .todo-grid .stat-card .value{font-size:24px}
+  .todo-grid .stat-card .label:last-child{display:none}
+  .priority-item{flex-wrap:wrap}
+  .priority-item .ptext{flex:1 1 100%; order:3}
+  .priority-item a.jump{margin-left:auto}
+}
+.card-link{display:block; color:inherit; text-decoration:none}
+.card-link .stat-card{height:100%}
+.card-link:hover .stat-card{border-color:var(--accent)}
+.priority-item .pgap{display:block; font-size:14px; white-space:pre-wrap; color:var(--fg)}
+#app > .priority-box:first-child{margin-top:0}
+.export-row{margin-bottom:16px}
+@media (max-width:640px){
+  .tabs{flex-wrap:nowrap; gap:0}
+  .tabs a{flex:1; padding:9px 2px; font-size:14px; text-align:center; white-space:nowrap}
+  .export-row .big-btn{flex:1 1 40%; justify-content:center; padding:11px 8px; font-size:14px}
+  .export-row .big-btn:first-child{flex-basis:100%}
+}
+
 @media (prefers-reduced-motion:reduce){ *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;} }
 </style>
 
@@ -314,6 +338,7 @@ header.top{padding-bottom:0}
   </div>
   <nav class="top-inner tabs">
     <a id="tabCheck" href="#overview">📝 점검하기</a>
+    <a id="tabTodo" href="#todo">🛠 보완 목록 <span class="badge" id="todoCount" hidden></span></a>
     <a id="tabGuide" href="#guide">⚙️ 안내·설정</a>
   </nav>
   <div class="top-inner" id="crumbRow" hidden style="padding-top:8px">
@@ -353,6 +378,7 @@ header.top{padding-bottom:0}
     state.lastSaved = new Date().toISOString();
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
     showSavedTime();
+    updateTodoCount();
   }
   function showSavedTime(){
     document.getElementById("savedNote").textContent = "이 브라우저에만 저장됩니다 · 마지막 저장: " + formatSavedTime(state.lastSaved);
@@ -464,6 +490,7 @@ header.top{padding-bottom:0}
     var h = (location.hash || "#overview").slice(1);
     if(h === "overview") return { view: "overview" };
     if(h === "guide") return { view: "guide" };
+    if(h === "todo") return { view: "todo" };
     var m = /^d([123])$/.exec(h);
     if(m) return { view: "domain", domain: m[1] };
     return { view: "overview" };
@@ -587,6 +614,12 @@ header.top{padding-bottom:0}
     if(next){
       html += '<button class="big-btn primary start-btn" id="continueBtn">' + (stats.answered ? "▶ 이어서 점검 (" + next.code + " " + esc(next.title) + ")" : "▶ 점검 시작하기") + '</button>';
     }
+    html += '<div class="export-row">';
+    html += '<button class="big-btn" id="downloadCsvBtnMain">📥 엑셀용 파일 다운로드 (CSV)</button>';
+    html += '<button class="big-btn" id="exportBtnMain">📋 결과 복사</button>';
+    html += '<button class="big-btn" id="exportCsvBtnMain">📄 CSV 복사</button>';
+    html += '</div>';
+
     var overallPct = stats.total ? Math.round((stats.answered / stats.total) * 100) : 0;
     html += '<div class="hero-progress"><div class="hp-top"><span class="hp-label">전체 점검 진행률</span>';
     html += '<span class="hp-num tabular">' + stats.answered + ' / ' + stats.total + ' <small>(' + overallPct + '%)</small></span></div>';
@@ -628,36 +661,7 @@ header.top{padding-bottom:0}
     html += '<div class="overview-grid">';
     html += statCard("점검 진행률", stats.answered + " / " + stats.total, "항목");
     html += statCard("충족률", (stats.pct === null ? 0 : stats.pct) + "%", stats.pct === null ? "아직 응답 없음" : "(해당없음 제외, 응답 기준)");
-    html += statCard("미흡 항목", String(stats.unmet), "건 · 부분충족 " + stats.partial + "건");
-    html += '</div>';
-
-    var severityRank = { unmet: 0, partial: 1 };
-    var priorityItems = items.filter(function(it){
-      var s = state.statuses[it.code];
-      return s === "unmet" || s === "partial";
-    }).sort(function(a, b){
-      var ra = severityRank[state.statuses[a.code]], rb = severityRank[state.statuses[b.code]];
-      if(ra !== rb) return ra - rb;
-      return a.code.localeCompare(b.code, undefined, { numeric: true });
-    });
-
-    html += '<div class="priority-box">';
-    html += '<h2>우선 보완 목록 (미흡 → 부분충족 순)</h2>';
-    html += '<p class="hint">미흡·부분충족으로 표시한 항목만 모았습니다' + (priorityItems.length ? '' : ' — 아직 없습니다. 각 영역을 점검해보세요.') + '.</p>';
-    priorityItems.forEach(function(it){
-      html += '<div class="priority-item">';
-      html += '<span class="pill ' + state.statuses[it.code] + '">' + statusLabel(state.statuses[it.code]) + '</span>';
-      html += '<span class="ptext"><span class="pcode">' + it.code + '</span> ' + esc(it.title) + planSummary(it.code) + '</span>';
-      html += '<a class="jump" href="#d' + it.domain + '" data-jump="' + it.code + '">보기 →</a>';
-      html += '</div>';
-    });
-    html += '</div>';
-
-    html += '<div class="export-row">';
-    html += '<button class="big-btn primary" id="downloadCsvBtnMain">📥 엑셀용 파일 다운로드 (CSV)</button>';
-    html += '<button class="big-btn" id="exportBtnMain">📋 결과 복사하기</button>';
-    html += '<button class="big-btn" id="exportCsvBtnMain">📄 CSV 복사</button>';
-    html += '<span class="export-hint">다운로드한 CSV 파일은 엑셀에서 바로 열립니다</span>';
+    html += '<a class="card-link" href="#todo">' + statCard("미흡 항목", String(stats.unmet), "건 · 부분충족 " + stats.partial + "건 · 보완 목록 보기 →") + '</a>';
     html += '</div>';
 
     html += '<p class="export-hint">비공식 자가점검 도구입니다. 판단 기준과 설정은 <a href="#guide">안내·설정</a>에서 확인하세요.</p>';
@@ -676,9 +680,6 @@ header.top{padding-bottom:0}
         location.hash = "#" + row.getAttribute("data-goto");
       });
     });
-    root.querySelectorAll("a[data-jump]").forEach(function(a){
-      a.addEventListener("click", function(){ pendingScroll = a.getAttribute("data-jump"); pendingArea = null; });
-    });
     var exportBtnMain = document.getElementById("exportBtnMain");
     if(exportBtnMain) exportBtnMain.addEventListener("click", exportReport);
     var exportCsvBtnMain = document.getElementById("exportCsvBtnMain");
@@ -688,6 +689,60 @@ header.top{padding-bottom:0}
     root.querySelectorAll(".hp-domain-row").forEach(function(row){
       row.addEventListener("click", function(){ location.hash = "#" + row.getAttribute("data-goto"); });
     });
+  }
+
+  // ---------- 렌더링: 보완 목록 ----------
+  function todoItems(){
+    var rank = { unmet: 0, partial: 1 };
+    return itemsInScope().filter(function(it){
+      var s = state.statuses[it.code];
+      return s === "unmet" || s === "partial";
+    }).sort(function(a, b){
+      var ra = rank[state.statuses[a.code]], rb = rank[state.statuses[b.code]];
+      if(ra !== rb) return ra - rb;
+      return a.code.localeCompare(b.code, undefined, { numeric: true });
+    });
+  }
+
+  function renderTodo(root){
+    var list = todoItems();
+    var late = list.filter(function(it){ var d = actionOf(it.code).due; return d && d < todayStr(); }).length;
+    var noOwner = list.filter(function(it){ return !actionOf(it.code).owner; }).length;
+    var html = "";
+    html += '<div class="overview-grid todo-grid">';
+    html += statCard("보완 대상", String(list.length), "건 (미흡 + 부분충족)");
+    html += statCard("기한 지남", String(late), "건");
+    html += statCard("담당자 미정", String(noOwner), "건");
+    html += '</div>';
+    if(list.length){
+      html += '<div class="export-row"><button class="big-btn primary" id="downloadTodoBtn">📥 보완 목록만 다운로드 (CSV)</button></div>';
+    }
+    html += '<div class="priority-box">';
+    html += '<h2 class="sec">우선 보완 목록 (미흡 → 부분충족 순)</h2>';
+    if(!list.length) html += '<p class="hint">아직 없습니다. 점검에서 미흡·부분충족으로 표시한 항목이 여기에 모입니다.</p>';
+    list.forEach(function(it){
+      var gap = actionOf(it.code).gap;
+      html += '<div class="priority-item">';
+      html += '<span class="pill ' + state.statuses[it.code] + '">' + statusLabel(state.statuses[it.code]) + '</span>';
+      html += '<span class="ptext"><span class="pcode">' + it.code + '</span> ' + esc(it.title) + (gap ? '<span class="pgap">' + esc(gap) + '</span>' : "") + planSummary(it.code) + '</span>';
+      html += '<a class="jump" href="#d' + it.domain + '" data-jump="' + it.code + '">수정 →</a>';
+      html += '</div>';
+    });
+    html += '</div>';
+    root.innerHTML = html;
+
+    root.querySelectorAll("a[data-jump]").forEach(function(a){
+      a.addEventListener("click", function(){ currentFilter = "all"; pendingScroll = a.getAttribute("data-jump"); pendingArea = null; });
+    });
+    var btn = document.getElementById("downloadTodoBtn");
+    if(btn) btn.addEventListener("click", function(){ downloadCSV(true); });
+  }
+
+  function updateTodoCount(){
+    var el = document.getElementById("todoCount");
+    if(!el || !DATA) return;
+    var n = todoItems().length;
+    el.textContent = n; el.hidden = !n;
   }
 
   function statCard(label, value, sub){
@@ -899,13 +954,17 @@ header.top{padding-bottom:0}
     document.getElementById("scopeIsmsP").classList.toggle("active", state.scope === "ismsp");
     document.getElementById("scopeIsms").classList.toggle("active", state.scope === "isms");
     showSavedTime();
-    document.getElementById("tabCheck").classList.toggle("active", v.view !== "guide");
+    document.getElementById("tabCheck").classList.toggle("active", v.view === "overview" || v.view === "domain");
+    document.getElementById("tabTodo").classList.toggle("active", v.view === "todo");
+    updateTodoCount();
     document.getElementById("tabGuide").classList.toggle("active", v.view === "guide");
     var viewKey = v.view + (v.domain || "");
     if(viewKey !== lastViewKey && !pendingScroll && !pendingArea) window.scrollTo(0, 0);
     lastViewKey = viewKey;
     if(v.view === "domain"){
       renderDomain(root, v.domain);
+    } else if(v.view === "todo"){
+      renderTodo(root);
     } else if(v.view === "guide"){
       renderGuide(root);
     } else {
@@ -952,8 +1011,9 @@ header.top{padding-bottom:0}
     return v;
   }
 
-  function exportCSV(){
-    var items = itemsInScope();
+  function exportCSV(todoOnly){
+    todoOnly = todoOnly === true; // 클릭 이벤트가 인자로 들어와도 전체 내보내기
+    var items = todoOnly ? todoItems() : itemsInScope();
     var rows = [
       ["회사명", state.meta.company || ""],
       ["점검자", state.meta.inspector || ""],
@@ -974,12 +1034,13 @@ header.top{padding-bottom:0}
   }
 
   function copyCSV(){
-    copyToClipboard(exportCSV(), "CSV를 클립보드에 복사했습니다 — 엑셀에 Ctrl+V로 붙여넣으세요");
+    copyToClipboard(exportCSV(false), "CSV를 클립보드에 복사했습니다 — 엑셀에 Ctrl+V로 붙여넣으세요");
   }
 
-  function downloadCSV(){
-    var name = ["ISMS-P_자가진단", state.meta.company, state.meta.date].filter(Boolean).join("_");
-    saveFile(sanitizeFolderName(name) + ".csv", exportCSV());
+  function downloadCSV(todoOnly){
+    todoOnly = todoOnly === true;
+    var name = [todoOnly ? "ISMS-P_보완목록" : "ISMS-P_자가진단", state.meta.company, state.meta.date].filter(Boolean).join("_");
+    saveFile(sanitizeFolderName(name) + ".csv", exportCSV(todoOnly));
   }
 
   function backupData(){
