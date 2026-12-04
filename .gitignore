@@ -1,0 +1,19 @@
+# 안내서 원문과 거기서 뽑은 전체 데이터 (무단전재 금지 — 커밋하지 않음)
+_src/*.pdf
+_src/full_text.txt
+_src/parsed_items.json
+_src/parse_report.txt
+site/data.json
+site_parsed_backup.json
+
+# 로컬 전용
+*.local.md
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# 점검 결과·백업 파일 (회사 보안 약점 정보이므로 올리지 않음)
+ISMS-P_*.csv
+ISMS-P_*.json
+증적자료/

@@ -1,0 +1,1042 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ISMS-P 자가진단</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 3 6 10v13c0 11 7.7 18.5 18 22 10.3-3.5 18-11 18-22V10z' fill='%231f5f52'/%3E%3Cpath d='m15 24 6.5 6.5L34 18' fill='none' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* 레이아웃 개념: 좌측 영역/분야 내비게이션(개요 겸 진행률) + 우측 항목 체크리스트. 모바일은 내비가 상단 드롭다운으로 접힘. */
+:root{
+  --bg:#f5f6f4; --surface:#ffffff; --border:#dde1dc; --fg:#1b2420; --fg-muted:#5c6660;
+  --accent:#1f5f52; --accent-fg:#ffffff; --accent-soft:#e3efe9;
+  --ok:#1f7a4a; --ok-bg:#e4f3e8; --warn:#9a6b0a; --warn-bg:#faf0d8; --bad:#b0392f; --bad-bg:#fbe7e3; --na:#7a8178; --na-bg:#eceee9;
+  --font-display:"IBM Plex Sans KR","Noto Sans KR",sans-serif; --font-body:"Noto Sans KR",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131815; --surface:#1b2220; --border:#303a35; --fg:#eaf0ec; --fg-muted:#9aa69e;
+    --accent:#4fbf9f; --accent-fg:#0b1a15; --accent-soft:#1d352c;
+    --ok:#5fd394; --ok-bg:#163424; --warn:#e8bb52; --warn-bg:#3a2f10; --bad:#f08a7c; --bad-bg:#3a1c17; --na:#8a938a; --na-bg:#232b26;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131815; --surface:#1b2220; --border:#303a35; --fg:#eaf0ec; --fg-muted:#9aa69e;
+  --accent:#4fbf9f; --accent-fg:#0b1a15; --accent-soft:#1d352c;
+  --ok:#5fd394; --ok-bg:#163424; --warn:#e8bb52; --warn-bg:#3a2f10; --bad:#f08a7c; --bad-bg:#3a1c17; --na:#8a938a; --na-bg:#232b26;
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0; background:var(--bg); color:var(--fg); font-family:var(--font-body);
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px));
+  line-height:1.6; word-break:keep-all; overflow-wrap:break-word;
+}
+h1,h2,h3,.disp{font-family:var(--font-display); text-wrap:balance}
+a{color:var(--accent)}
+button{font-family:inherit}
+.tabular{font-variant-numeric:tabular-nums}
+
+/* ---- 헤더 ---- */
+header.top{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:10;
+  background:var(--bg); border-bottom:1px solid var(--border);
+  padding-block:14px;
+}
+.top-inner{display:flex; align-items:center; gap:16px; flex-wrap:wrap; max-width:1180px; margin:0 auto}
+.top-title{display:flex; align-items:baseline; gap:10px; flex:1; min-width:0}
+.top-title h1{font-size:25px; margin:0; font-weight:700; white-space:nowrap}
+.home-btn{cursor:pointer; color:var(--fg); outline-offset:3px}
+.home-btn:hover{color:var(--accent)}
+.crumb-back{
+  display:inline-flex; align-items:center; gap:6px; font-size:14.5px; font-weight:700; color:var(--accent);
+  background:var(--accent-soft); border:1px solid var(--accent); border-radius:9px; padding:9px 16px;
+  cursor:pointer; font-family:inherit; white-space:nowrap;
+}
+.crumb-back:hover{background:var(--accent); color:var(--accent-fg)}
+.top-title .sub{font-size:15px; color:var(--fg-muted); min-width:0}
+.scope-toggle{display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; flex-shrink:0}
+.scope-toggle button{
+  border:0; background:var(--surface); color:var(--fg-muted); padding:9px 15px; font-size:15px; cursor:pointer;
+}
+.scope-toggle button.active{background:var(--accent); color:var(--accent-fg); font-weight:600}
+
+main{max-width:1180px; margin:0 auto; padding-block:20px 60px}
+
+/* ---- 개요 화면 ---- */
+.hero-progress{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px 22px; margin-bottom:18px}
+.hero-progress .hp-top{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap}
+.hero-progress .hp-top .hp-label{font-size:18px; color:var(--fg-muted)}
+.hero-progress .hp-top .hp-num{font-family:var(--font-display); font-size:30px; font-weight:700}
+.hero-progress .hp-top .hp-num small{font-size:14px; font-weight:500; color:var(--fg-muted)}
+.hero-progress .hp-bar{height:14px; border-radius:8px; background:var(--na-bg); overflow:hidden}
+.hero-progress .hp-bar > span{display:block; height:100%; background:var(--accent); transition:width .3s}
+.hp-domains{margin-top:16px; padding-top:16px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:10px}
+.hp-domain-row{display:flex; align-items:center; gap:12px; cursor:pointer; padding:6px; border-radius:8px; min-width:0}
+.hp-domain-row:hover{background:var(--accent-soft)}
+.hp-domain-name{flex:0 0 auto; width:220px; max-width:40%; font-size:16px; min-width:0}
+.hp-domain-bar{flex:1; min-width:40px; height:9px; border-radius:5px; background:var(--na-bg); overflow:hidden}
+.hp-domain-bar > span{display:block; height:100%; background:var(--accent)}
+.hp-domain-count{flex:0 0 auto; width:54px; text-align:right; font-size:14.5px; color:var(--fg-muted)}
+@media (max-width:560px){.hp-domain-name{width:auto; max-width:none; flex:1 1 100%} .hp-domain-row{flex-wrap:wrap}}
+.overview-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:22px}
+@media (max-width:760px){.overview-grid{grid-template-columns:1fr}}
+.stat-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px}
+.stat-card .label{font-size:15px; color:var(--fg-muted); margin-bottom:6px}
+.stat-card .value{font-size:34px; font-weight:700; font-family:var(--font-display)}
+.stat-card .value small{font-size:14px; font-weight:500; color:var(--fg-muted); margin-left:2px}
+
+.domain-list{display:flex; flex-direction:column; gap:14px}
+.domain-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px}
+.domain-card .dhead{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px}
+.domain-card h2{font-size:20px; margin:0}
+.domain-card .dhead .count{font-size:15px; color:var(--fg-muted)}
+.area-row{
+  display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--border);
+  cursor:pointer; min-width:0;
+}
+.area-row:first-of-type{border-top:0}
+.area-row .aname{flex:2; min-width:0; font-size:16.5px}
+.area-row .abar{flex:1; min-width:60px; height:6px; border-radius:4px; background:var(--na-bg); overflow:hidden}
+.area-row .abar > span{display:block; height:100%; background:var(--accent)}
+.area-row .acount{font-size:14.5px; color:var(--fg-muted); width:54px; text-align:right; flex-shrink:0}
+.area-row:hover{background:var(--accent-soft); border-radius:8px}
+
+.priority-box{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-top:22px}
+.priority-box h2{font-size:20px; margin:0 0 4px}
+.priority-box .hint{font-size:14.5px; color:var(--fg-muted); margin-bottom:12px}
+.priority-item{display:flex; gap:10px; align-items:flex-start; padding:9px 0; border-top:1px solid var(--border)}
+.priority-item:first-of-type{border-top:0}
+.priority-item .pill{flex-shrink:0; margin-top:1px}
+.priority-item .ptext{flex:1; min-width:0; font-size:15.5px; line-height:1.6}
+.priority-item .pcode{font-size:14px; color:var(--fg-muted); font-family:var(--font-display)}
+.priority-item a.jump{font-size:14.5px; white-space:nowrap; flex-shrink:0}
+
+.folder-steps{margin:0; padding-left:20px; display:flex; flex-direction:column; gap:12px; font-size:14.5px; line-height:1.7}
+.folder-steps li{padding-left:4px; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.folder-steps code{background:var(--na-bg); padding:2px 6px; border-radius:5px; font-size:12.5px}
+.folder-steps .status-btn{flex-shrink:0}
+
+/* ---- 체크리스트(도메인) 화면 ---- */
+.back-link{display:inline-flex; align-items:center; gap:4px; font-size:13.5px; color:var(--fg-muted); text-decoration:none; margin-bottom:14px; cursor:pointer; border:0; background:none; font-family:inherit; padding:0}
+.back-link:hover{color:var(--accent)}
+.d-header{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:4px; flex-wrap:wrap}
+.d-header h1{font-size:27px; margin:0}
+.d-header .dprog{font-size:16px; color:var(--fg-muted)}
+.d-filter{display:flex; gap:6px; margin:14px 0 18px; flex-wrap:wrap}
+.d-filter button{
+  border:1px solid var(--border); background:var(--surface); color:var(--fg-muted); border-radius:20px;
+  padding:7px 15px; font-size:14.5px; cursor:pointer;
+}
+.d-filter button.active{background:var(--fg); color:var(--bg); border-color:var(--fg)}
+
+.area-section{margin-bottom:26px}
+.area-section h3{font-size:19px; color:var(--fg-muted); margin:0 0 10px; font-family:var(--font-display); font-weight:600; letter-spacing:.02em}
+
+.item-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; margin-bottom:12px; scroll-margin-top:70px}
+.item-card.flash{animation:flash 1.6s ease}
+@keyframes flash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.item-card .ihead{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:8px}
+.item-card .icode{font-family:var(--font-display); font-size:14.5px; color:var(--fg-muted); margin-bottom:2px}
+.item-card h4{font-size:19px; margin:0; font-weight:600}
+.item-card .criteria{font-size:13.5px; line-height:1.65; color:var(--fg-muted); margin:0 0 12px; max-width:65ch}
+
+.status-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px}
+.status-btn{
+  border:1px solid var(--border); background:var(--surface); color:var(--fg); border-radius:8px;
+  padding:7px 12px; font-size:15.5px; cursor:pointer; font-family:inherit;
+}
+.status-btn[data-s="met"].active{background:var(--ok-bg); color:var(--ok); border-color:var(--ok)}
+.status-btn[data-s="partial"].active{background:var(--warn-bg); color:var(--warn); border-color:var(--warn)}
+.status-btn[data-s="unmet"].active{background:var(--bad-bg); color:var(--bad); border-color:var(--bad)}
+.status-btn[data-s="na"].active{background:var(--na-bg); color:var(--na); border-color:var(--na)}
+
+.pill{display:inline-flex; align-items:center; gap:5px; font-size:13.5px; font-weight:600; padding:3px 9px; border-radius:20px; white-space:nowrap}
+.pill.met{background:var(--ok-bg); color:var(--ok)}
+.pill.partial{background:var(--warn-bg); color:var(--warn)}
+.pill.unmet{background:var(--bad-bg); color:var(--bad)}
+.pill.na{background:var(--na-bg); color:var(--na)}
+.pill.unset{background:var(--na-bg); color:var(--fg-muted)}
+
+details.more{margin-top:8px}
+details.more > summary{cursor:pointer; font-size:15px; color:var(--accent); list-style:none; user-select:none}
+details.more > summary::-webkit-details-marker{display:none}
+details.more > summary::before{content:"▸ "; }
+details.more[open] > summary::before{content:"▾ "; }
+.more-body{padding-top:10px; font-size:13px; line-height:1.65; display:flex; flex-direction:column; gap:14px}
+.more-body .blk b{display:block; font-size:15px; color:var(--fg-muted); margin-bottom:7px; font-weight:600}
+.more-body ul{margin:0; padding-left:18px}
+.more-body li{margin-bottom:9px}
+.more-body .detail-text{white-space:pre-wrap; line-height:1.7; color:var(--fg-muted); font-size:12.5px; max-height:280px; overflow-y:auto; border-left:2px solid var(--border); padding-left:12px}
+
+.note-ta{
+  width:100%; margin-top:10px; min-height:38px; resize:vertical; border:1px solid var(--border); border-radius:8px;
+  background:var(--bg); color:var(--fg); font-family:inherit; font-size:13px; padding:8px 10px;
+}
+.note-ta::placeholder{color:var(--fg-muted)}
+
+/* ---- 조치 계획 (미흡·부분충족일 때 열림) ---- */
+.action-box{
+  display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; margin-top:4px; padding:12px 14px;
+  border:1px solid var(--border); border-left:4px solid var(--warn); border-radius:8px; background:var(--bg);
+}
+.action-box[hidden]{display:none}
+.action-box .action-title{grid-column:1 / -1; font-size:16px; font-weight:700}
+.action-box label{display:flex; flex-direction:column; gap:5px; font-size:14.5px; color:var(--fg-muted); min-width:0}
+.action-box label.wide{grid-column:1 / -1}
+.action-box input, .action-box textarea{
+  width:100%; min-width:0; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--fg);
+  font-family:inherit; font-size:14px; padding:8px 10px;
+}
+.action-box textarea{min-height:64px; resize:vertical}
+@media (max-width:560px){.action-box{grid-template-columns:1fr}}
+.priority-item .pplan{display:block; font-size:13.5px; color:var(--fg-muted)}
+.priority-item .pplan .late{color:var(--bad); font-weight:700}
+
+.footer-bar{
+  position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--border);
+  padding:10px max(16px, env(safe-area-inset-right,0px)) max(10px, env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px));
+  display:flex; align-items:center; gap:10px; justify-content:space-between; z-index:9; font-size:12.5px; color:var(--fg-muted);
+}
+.footer-bar .fb-actions{display:flex; gap:10px}
+.footer-bar button{border:1.5px solid var(--border); background:var(--surface); color:var(--fg); border-radius:10px; padding:11px 18px; font-size:14.5px; font-weight:600; cursor:pointer}
+.footer-bar button.primary{background:var(--accent); color:var(--accent-fg); border-color:var(--accent); font-weight:700}
+main{padding-bottom:86px}
+
+/* ---- 메인에 바로 보이는 내보내기 버튼 ---- */
+.export-row{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:22px}
+.big-btn{
+  display:inline-flex; align-items:center; gap:8px; border-radius:10px; padding:13px 22px;
+  font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; border:1.5px solid var(--border);
+  background:var(--surface); color:var(--fg);
+}
+.big-btn.primary{background:var(--accent); color:var(--accent-fg); border-color:var(--accent)}
+.big-btn:hover{filter:brightness(0.97)}
+.export-hint{font-size:14px; color:var(--fg-muted)}
+
+.toast{
+  position:fixed; bottom:60px; left:50%; transform:translateX(-50%); background:var(--fg); color:var(--bg);
+  padding:9px 16px; border-radius:20px; font-size:13px; z-index:20; opacity:0; transition:opacity .25s, transform .25s; pointer-events:none;
+}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(-4px)}
+
+/* ---- 접었다 펼 수 있는 안내 박스 (비공식 도구 안내 / 판단 기준 / 폴더 만들기) ---- */
+.info-box{
+  background:var(--accent-soft); border:1px solid var(--accent); border-radius:10px;
+  margin-bottom:14px; overflow:hidden;
+}
+.info-box.neutral-box{background:var(--surface); border-color:var(--border)}
+.info-box summary{
+  cursor:pointer; padding:13px 16px; font-weight:700; font-size:17px; color:var(--accent);
+  list-style:none; user-select:none; display:flex; align-items:center; gap:6px;
+}
+.info-box.neutral-box summary{color:var(--fg)}
+.info-box summary::-webkit-details-marker{display:none}
+.info-box summary::before{content:"▸"; font-size:12px}
+.info-box[open] summary::before{content:"▾"}
+.info-box .info-body{
+  padding:2px 16px 16px; display:flex; flex-direction:column; gap:12px;
+  font-size:13px; line-height:1.7; color:var(--fg);
+}
+.info-body p{margin:0}
+.info-body .hint{color:var(--fg-muted); font-size:12.5px}
+.info-body .term{
+  background:var(--surface); border-radius:8px; padding:10px 12px;
+  display:flex; flex-direction:column; gap:4px;
+}
+.info-box.neutral-box .info-body .term{background:var(--bg)}
+.info-body .term b{color:var(--fg); font-size:13px}
+.info-body .term p{color:var(--fg-muted); font-size:12.5px}
+.info-body .term.warn-term{border:1px solid var(--warn); background:var(--warn-bg)}
+.info-body .term.warn-term b{color:var(--warn)}
+.info-body .term.warn-term p{color:var(--fg)}
+
+.meta-row{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:8px}
+.meta-row label{display:flex; flex-direction:column; gap:5px; font-size:15px; color:var(--fg-muted); flex:1; min-width:140px}
+.meta-row input{
+  border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--fg);
+  font-family:inherit; font-size:15px; padding:8px 10px;
+}
+
+.logo{width:38px; height:38px; flex-shrink:0; align-self:center; cursor:pointer}
+.top-title{align-items:center}
+.footer-bar button.danger, .big-btn.danger{background:var(--bad); border-color:var(--bad); color:#fff}
+.priority-box h2.sec{margin-bottom:10px}
+.priority-box + .info-box{margin-top:14px}
+.backup-row{display:flex; gap:10px; flex-wrap:wrap; margin:10px 0}
+@media (max-width:640px){
+  .logo{width:30px; height:30px}
+  .top-title h1{font-size:20px}
+  .top-title{flex:1 1 100%}
+  .top-title .sub{display:none}
+  .footer-bar{flex-direction:column; gap:6px; align-items:stretch; text-align:center}
+  .footer-bar > span{font-size:11.5px}
+  .footer-bar .fb-actions{gap:6px}
+  .footer-bar .fb-actions button{flex:1; padding:10px 4px; font-size:13.5px}
+  main{padding-bottom:130px}
+  .toast{bottom:120px; width:max-content; max-width:90vw}
+}
+
+@media (prefers-reduced-motion:reduce){ *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;} }
+</style>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="top-title">
+      <svg class="logo" id="logo" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M24 3 6 10v13c0 11 7.700 18.500 18 22 10.300-3.500 18-11 18-22V10z" fill="var(--accent)"/>
+        <path d="m15 24 6.500 6.500L34 18" fill="none" stroke="var(--accent-fg)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1 class="home-btn" id="homeBtn" role="button" tabindex="0" title="전체 개요로">ISMS-P 자가진단</h1>
+      <span class="sub" id="scopeSub">101개 인증기준 · 비공식 사전점검 도구</span>
+    </div>
+    <div class="scope-toggle" role="group" aria-label="점검 범위">
+      <button id="scopeIsmsP" class="active" data-scope="ismsp">ISMS-P (101)</button>
+      <button id="scopeIsms" data-scope="isms">ISMS (80)</button>
+    </div>
+  </div>
+  <div class="top-inner" id="crumbRow" hidden style="padding-top:8px">
+    <button class="crumb-back" id="crumbBack">← 전체 개요로</button>
+  </div>
+</header>
+
+<main id="app">
+  <p style="text-align:center; color:var(--fg-muted); padding:40px 0">불러오는 중…</p>
+</main>
+
+<div class="footer-bar">
+  <span id="savedNote">진행 상황은 이 브라우저에만 저장됩니다 (서버로 전송되지 않음)</span>
+  <div class="fb-actions">
+    <button id="exportBtn" class="primary">📋 결과 복사</button>
+    <button id="exportCsvBtn">📥 CSV 다운로드</button>
+    <button id="resetBtn">초기화</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "ismsp-selfcheck-v1";
+  var state = { scope: "ismsp", statuses: {}, notes: {}, actions: {}, meta: { company: "", inspector: "", date: "" }, lastSaved: null };
+  var DATA = null;
+
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){ var parsed = JSON.parse(raw); Object.assign(state, parsed); }
+    }catch(e){ /* 프라이빗 모드 등에서 실패할 수 있음 - 기본값 유지 */ }
+  }
+  function saveState(){
+    state.lastSaved = new Date().toISOString();
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+    showSavedTime();
+  }
+  function showSavedTime(){
+    document.getElementById("savedNote").textContent = "이 브라우저에만 저장됩니다 · 마지막 저장: " + formatSavedTime(state.lastSaved);
+    var el = document.getElementById("lastSavedBox");
+    if(el) el.textContent = formatSavedTime(state.lastSaved);
+  }
+
+  function formatSavedTime(iso){
+    if(!iso) return "아직 저장 안 됨";
+    var d = new Date(iso);
+    var pad = function(n){ return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "." + pad(d.getMonth()+1) + "." + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function showToast(msg){
+    var t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function(){ t.classList.remove("show"); }, 1800);
+  }
+
+  function itemsInScope(){
+    if(state.scope === "isms") return DATA.items.filter(function(it){ return it.ismsApplicable; });
+    return DATA.items;
+  }
+  function domainsInScope(){
+    if(state.scope === "isms") return DATA.domains.filter(function(d){ return d.id !== "3"; });
+    return DATA.domains;
+  }
+
+  function scoreOf(status){
+    if(status === "met") return 1;
+    if(status === "partial") return 0.5;
+    return 0;
+  }
+
+  function computeStats(items){
+    var total = items.length, answered = 0, scored = 0, scorable = 0, unmet = 0, partial = 0;
+    items.forEach(function(it){
+      var s = state.statuses[it.code];
+      if(s){ answered++; }
+      if(s === "unmet") unmet++;
+      if(s === "partial") partial++;
+      if(s && s !== "na"){ scorable++; scored += scoreOf(s); }
+    });
+    var pct = scorable > 0 ? Math.round((scored / scorable) * 100) : null;
+    return { total: total, answered: answered, pct: pct, unmet: unmet, partial: partial };
+  }
+
+  function statusLabel(s){
+    return s === "met" ? "충족" : s === "partial" ? "부분충족" : s === "unmet" ? "미흡" : s === "na" ? "해당없음" : "미평가";
+  }
+
+  // ---------- 증적자료 폴더 생성 스크립트 ----------
+  function sanitizeFolderName(s){
+    return String(s).replace(/[\\/:*?"<>|]/g, "_").trim();
+  }
+
+  // 생성되는 스크립트는 반드시 ASCII 문자만 담는다.
+  // Windows PowerShell 5.1은 BOM 없는 UTF-8 파일의 한글을 깨뜨려 읽으므로,
+  // 한글 폴더 목록은 base64로 넣어 저장 인코딩과 무관하게 동작하게 한다.
+  function buildFolderScript(items, domains){
+    var paths = [];
+    domains.forEach(function(d){
+      items.filter(function(it){ return it.domain === d.id; }).forEach(function(it){
+        var domainFolder = sanitizeFolderName(d.id + "_" + d.name);
+        var areaFolder = sanitizeFolderName(it.area + "_" + it.areaName);
+        var itemFolder = sanitizeFolderName(it.code + "_" + it.title);
+        paths.push(domainFolder + "\\" + areaFolder + "\\" + itemFolder);
+      });
+    });
+    var b64 = btoa(unescape(encodeURIComponent(paths.join("\n"))));
+    var chunks = b64.match(/.{1,76}/g) || [];
+    // 첫 줄은 비워 둔다: 메모장이 BOM을 붙여 저장해도 @echo off가 정상 동작하도록.
+    return [
+      "",
+      "@echo off",
+      "rem ISMS-P evidence folder generator (auto-generated)",
+      "rem Save as make_folders.bat, then double-click it.",
+      "set \"SELF=%~f0\"",
+      "powershell -NoProfile -Command \"$t = [IO.File]::ReadAllText($env:SELF); iex $t.Substring($t.LastIndexOf('#PSSTART'))\"",
+      "pause",
+      "exit /b",
+      "#PSSTART",
+      "$data = @(",
+      chunks.map(function(c){ return "  '" + c + "'"; }).join(",\r\n"),
+      ") -join ''",
+      "$lines = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($data)) -split [char]10",
+      "$root = Split-Path -Parent $env:SELF",
+      "$base = Join-Path $root (-join [char[]](0xC99D, 0xC801, 0xC790, 0xB8CC))",
+      "$count = 0",
+      "$failed = 0",
+      "foreach ($line in $lines) {",
+      "    try {",
+      "        New-Item -ItemType Directory -Force -Path (Join-Path $base $line) -ErrorAction Stop | Out-Null",
+      "        $count++",
+      "    } catch {",
+      "        $failed++",
+      "        Write-Host $_.Exception.Message -ForegroundColor Red",
+      "    }",
+      "}",
+      "Write-Host \"Done: $count folders, $failed failed -> $base\"",
+      ""
+    ].join("\r\n");
+  }
+
+  // ---------- 라우팅 ----------
+  function currentView(){
+    var h = (location.hash || "#overview").slice(1);
+    if(h === "overview") return { view: "overview" };
+    var m = /^d([123])$/.exec(h);
+    if(m) return { view: "domain", domain: m[1] };
+    return { view: "overview" };
+  }
+
+  window.addEventListener("hashchange", render);
+
+  // ---------- 렌더링: 개요 ----------
+  function renderOverview(root){
+    var items = itemsInScope();
+    var stats = computeStats(items);
+    var domains = domainsInScope();
+
+    var html = "";
+
+    // ---- 안내 박스 1: 비공식 도구 안내 ----
+    html += '<details class="info-box" open>';
+    html += '<summary>ℹ️ 비공식 자가점검 도구입니다</summary>';
+    html += '<div class="info-body">';
+    html += '<p>' + esc(DATA.meta.disclaimer) + '</p>';
+    html += '<p class="hint">출처: ' + esc(DATA.meta.source) + '</p>';
+    html += '<p class="hint">기준: ' + esc(DATA.meta.sourceDate) + '</p>';
+    html += '</div></details>';
+
+    // ---- 안내 박스 2: 충족 여부 판단 기준 (접혀 있음, 눌러서 펼침) ----
+    html += '<details class="info-box">';
+    html += '<summary>📏 충족 여부 판단 기준 (꼭 한 번 읽어보세요)</summary>';
+    html += '<div class="info-body">';
+    html += '<div class="term warn-term">';
+    html += '<b>공식 기준은 "결함" 하나뿐입니다</b>';
+    html += '<p>ISMS-P 고시의 공식 개념은 적합/결함 이분법입니다.</p>';
+    html += '<p>결함의 정의: 요구사항을 충족하지 못하고, 그 문제가 관리체계에 중대한 영향을 미치는 경우.</p>';
+    html += '<p>"부분충족" 같은 중간 등급은 고시에 없습니다.</p>';
+    html += '</div>';
+    html += '<p>아래 4단계는 이 도구가 준비 과정의 진행 상황을 세밀하게 보려고 만든 <b>자체 기준</b>입니다.</p>';
+    html += '<div class="term"><b>충족</b><p>요구되는 활동·문서·절차가 실제로 구현되어 운영 중이고, 증적으로 확인 가능함</p></div>';
+    html += '<div class="term"><b>부분충족</b><p>일부만 구현됐거나, 절차는 있지만 실제 운영 증적이 부족하거나 예외가 있음</p></div>';
+    html += '<div class="term"><b>미흡</b><p>구현되지 않았거나, 심각한 결함이 있어 사실상 안 되고 있다고 봐야 함</p></div>';
+    html += '<div class="term"><b>해당없음</b><p>조직 특성상(예: 클라우드 미사용, 외부자 위탁 없음) 아예 적용 대상이 아님</p></div>';
+    html += '<div class="term warn-term">';
+    html += '<b>실제 심사에서는 심사원 재량이 큽니다</b>';
+    html += '<p>"중대한 영향을 미치는가"라는 기준 자체가 정량적이지 않습니다.</p>';
+    html += '<p>보안 업계에서도 "심사원마다 기준이 들쑥날쑥하다"는 지적이 공개적으로 나올 정도입니다.</p>';
+    html += '<p>이 도구에서 "충족"으로 표시해도 실제 심사에서 결함으로 지적될 수 있고, 그 반대도 가능합니다.</p>';
+    html += '<p><b>참고용으로만 쓰세요.</b></p>';
+    html += '</div>';
+    html += '</div></details>';
+
+    html += '<div class="priority-box">';
+    html += '<h2>📝 점검 정보</h2>';
+    html += '<div class="meta-row">';
+    html += '<label>회사명<input type="text" id="metaCompany" value="' + esc(state.meta.company) + '" placeholder="예: (주)샘플"></label>';
+    html += '<label>점검자<input type="text" id="metaInspector" value="' + esc(state.meta.inspector) + '" placeholder="예: 홍길동"></label>';
+    html += '<label>점검일자<input type="date" id="metaDate" value="' + esc(state.meta.date) + '"></label>';
+    html += '</div>';
+    html += '<p class="hint">여기 입력한 내용은 "결과 복사"·CSV에 자동으로 포함됩니다.</p>';
+    html += '<p class="hint">마지막 저장: <b id="lastSavedBox">' + formatSavedTime(state.lastSaved) + '</b></p>';
+    html += '</div>';
+
+    // ---- 증적자료 폴더 만들기 (접혀 있음) ----
+    html += '<details class="info-box neutral-box">';
+    html += '<summary>📁 내 PC에 증적자료 폴더 만들기</summary>';
+    html += '<div class="info-body">';
+    html += '<p>이 도구는 파일을 직접 받지 않습니다 (브라우저 보안 제한).</p>';
+    html += '<p>대신 항목별 폴더를 자동으로 만들어주는 스크립트를 복사해드립니다.</p>';
+    html += '<p>복사 → 저장 → 실행, 세 단계만 하면 됩니다.</p>';
+    html += '<ol class="folder-steps">';
+    html += '<li><button class="status-btn" id="copyScriptBtn">① 생성 스크립트 복사</button><span>메모장에 붙여넣기</span></li>';
+    html += '<li><span><code>make_folders.bat</code>로 저장 (파일 형식은 <b>모든 파일</b>)</span></li>';
+    html += '<li><span><code>make_folders.bat</code>을 <b>더블클릭</b></span></li>';
+    html += '</ol>';
+    html += '<p class="hint">스크립트는 <b>원하는 자리 어디에 둬도 됩니다.</b></p>';
+    html += '<p class="hint">예: <code>C:\\증적자료_백업</code> 폴더를 새로 만들어 그 안에 두고 실행하면, 그 위치에 <code>증적자료</code> 폴더가 생깁니다.</p>';
+    html += '</div></details>';
+
+    var overallPct = stats.total ? Math.round((stats.answered / stats.total) * 100) : 0;
+    html += '<div class="hero-progress"><div class="hp-top"><span class="hp-label">전체 점검 진행률</span>';
+    html += '<span class="hp-num tabular">' + stats.answered + ' / ' + stats.total + ' <small>(' + overallPct + '%)</small></span></div>';
+    html += '<div class="hp-bar"><span style="width:' + overallPct + '%"></span></div>';
+    html += '<div class="hp-domains">';
+    domains.forEach(function(d){
+      var dItems = items.filter(function(it){ return it.domain === d.id; });
+      var dStats = computeStats(dItems);
+      var dPct = dStats.total ? Math.round((dStats.answered / dStats.total) * 100) : 0;
+      html += '<div class="hp-domain-row" data-goto="d' + d.id + '">';
+      html += '<span class="hp-domain-name">' + d.id + '. ' + esc(d.name) + '</span>';
+      html += '<span class="hp-domain-bar"><span style="width:' + dPct + '%"></span></span>';
+      html += '<span class="hp-domain-count tabular">' + dStats.answered + '/' + dStats.total + '</span>';
+      html += '</div>';
+    });
+    html += '</div></div>';
+
+    html += '<div class="export-row">';
+    html += '<button class="big-btn primary" id="downloadCsvBtnMain">📥 엑셀용 파일 다운로드 (CSV)</button>';
+    html += '<button class="big-btn" id="exportBtnMain">📋 결과 복사하기</button>';
+    html += '<button class="big-btn" id="exportCsvBtnMain">📄 CSV 복사</button>';
+    html += '<span class="export-hint">다운로드한 CSV 파일은 엑셀에서 바로 열립니다</span>';
+    html += '</div>';
+
+    html += '<details class="info-box neutral-box">';
+    html += '<summary>💾 입력 내용 백업·복원</summary>';
+    html += '<div class="info-body">';
+    html += '<p>입력 내용은 이 브라우저에만 있습니다. 브라우저 기록을 지우거나 PC를 바꾸기 전에 백업하세요.</p>';
+    html += '<div class="backup-row"><button class="status-btn" id="backupBtn">백업 파일 저장</button><button class="status-btn" id="restoreBtn">백업 파일에서 복원</button>';
+    html += '<input type="file" id="restoreFile" accept=".json,application/json" hidden></div>';
+    html += '<p class="hint">복원하면 지금 입력한 내용은 백업 파일 내용으로 바뀝니다.</p>';
+    html += '</div></details>';
+
+    html += '<div class="overview-grid">';
+    html += statCard("점검 진행률", stats.answered + " / " + stats.total, "항목");
+    html += statCard("충족률", (stats.pct === null ? 0 : stats.pct) + "%", stats.pct === null ? "아직 응답 없음" : "(해당없음 제외, 응답 기준)");
+    html += statCard("미흡 항목", String(stats.unmet), "건 · 부분충족 " + stats.partial + "건");
+    html += '</div>';
+
+    html += '<div class="domain-list">';
+    domains.forEach(function(d){
+      var dItems = items.filter(function(it){ return it.domain === d.id; });
+      var dStats = computeStats(dItems);
+      html += '<div class="domain-card">';
+      html += '<div class="dhead"><h2>' + d.id + '. ' + d.name + '</h2><span class="count tabular">' + dStats.answered + '/' + dStats.total + '</span></div>';
+      d.areas.forEach(function(a){
+        var aItems = items.filter(function(it){ return it.area === a.id; });
+        var aStats = computeStats(aItems);
+        var pct = aStats.total ? Math.round((aStats.answered / aStats.total) * 100) : 0;
+        html += '<div class="area-row" data-goto="d' + d.id + '" data-area="' + a.id + '">';
+        html += '<span class="aname">' + a.id + ' ' + a.name + '</span>';
+        html += '<span class="abar"><span style="width:' + pct + '%"></span></span>';
+        html += '<span class="acount tabular">' + aStats.answered + '/' + aStats.total + '</span>';
+        html += '</div>';
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+
+    var severityRank = { unmet: 0, partial: 1 };
+    var priorityItems = items.filter(function(it){
+      var s = state.statuses[it.code];
+      return s === "unmet" || s === "partial";
+    }).sort(function(a, b){
+      var ra = severityRank[state.statuses[a.code]], rb = severityRank[state.statuses[b.code]];
+      if(ra !== rb) return ra - rb;
+      return a.code.localeCompare(b.code, undefined, { numeric: true });
+    });
+
+    html += '<div class="priority-box">';
+    html += '<h2>우선 보완 목록 (미흡 → 부분충족 순)</h2>';
+    html += '<p class="hint">미흡·부분충족으로 표시한 항목만 모았습니다' + (priorityItems.length ? '' : ' — 아직 없습니다. 각 영역을 점검해보세요.') + '.</p>';
+    priorityItems.forEach(function(it){
+      html += '<div class="priority-item">';
+      html += '<span class="pill ' + state.statuses[it.code] + '">' + statusLabel(state.statuses[it.code]) + '</span>';
+      html += '<span class="ptext"><span class="pcode">' + it.code + '</span> ' + esc(it.title) + planSummary(it.code) + '</span>';
+      html += '<a class="jump" href="#d' + it.domain + '" data-jump="' + it.code + '">보기 →</a>';
+      html += '</div>';
+    });
+    html += '</div>';
+
+    root.innerHTML = html;
+
+    ["metaCompany", "metaInspector", "metaDate"].forEach(function(id){
+      var key = id === "metaCompany" ? "company" : id === "metaInspector" ? "inspector" : "date";
+      var el = document.getElementById(id);
+      if(el) el.addEventListener("input", function(){ state.meta[key] = el.value; saveState(); });
+    });
+
+    root.querySelectorAll(".area-row").forEach(function(row){
+      row.addEventListener("click", function(){
+        pendingScroll = null; pendingArea = row.getAttribute("data-area");
+        location.hash = "#" + row.getAttribute("data-goto");
+      });
+    });
+    root.querySelectorAll("a[data-jump]").forEach(function(a){
+      a.addEventListener("click", function(){ pendingScroll = a.getAttribute("data-jump"); pendingArea = null; });
+    });
+    var exportBtnMain = document.getElementById("exportBtnMain");
+    if(exportBtnMain) exportBtnMain.addEventListener("click", exportReport);
+    var exportCsvBtnMain = document.getElementById("exportCsvBtnMain");
+    if(exportCsvBtnMain) exportCsvBtnMain.addEventListener("click", copyCSV);
+    var downloadCsvBtnMain = document.getElementById("downloadCsvBtnMain");
+    if(downloadCsvBtnMain) downloadCsvBtnMain.addEventListener("click", downloadCSV);
+    var restoreFile = document.getElementById("restoreFile");
+    document.getElementById("backupBtn").addEventListener("click", backupData);
+    document.getElementById("restoreBtn").addEventListener("click", function(){ restoreFile.click(); });
+    restoreFile.addEventListener("change", function(){
+      var f = restoreFile.files[0];
+      if(!f) return;
+      var reader = new FileReader();
+      reader.onload = function(){ restoreData(String(reader.result)); };
+      reader.readAsText(f, "utf-8");
+      restoreFile.value = "";
+    });
+    var copyScriptBtn = document.getElementById("copyScriptBtn");
+    if(copyScriptBtn) copyScriptBtn.addEventListener("click", function(){ copyToClipboard(buildFolderScript(items, domains), "스크립트를 복사했습니다 — 메모장에 붙여넣고 make_folders.bat로 저장하세요"); });
+    root.querySelectorAll(".hp-domain-row").forEach(function(row){
+      row.addEventListener("click", function(){ location.hash = "#" + row.getAttribute("data-goto"); });
+    });
+  }
+
+  function statCard(label, value, sub){
+    return '<div class="stat-card"><div class="label">' + label + '</div><div class="value tabular">' + value + '</div><div class="label">' + sub + '</div></div>';
+  }
+
+  // ---------- 렌더링: 도메인 체크리스트 ----------
+  var currentFilter = "all";
+  var pendingScroll = null;
+  var pendingArea = null;
+
+  function renderDomain(root, domainId){
+    var d = DATA.domains.filter(function(x){ return x.id === domainId; })[0];
+    if(!d){ location.hash = "#overview"; return; }
+    var allItems = itemsInScope().filter(function(it){ return it.domain === domainId; });
+    var stats = computeStats(allItems);
+
+    var filtered = allItems;
+    if(currentFilter === "unmet") filtered = allItems.filter(function(it){ return state.statuses[it.code] === "unmet" || state.statuses[it.code] === "partial"; });
+    if(currentFilter === "unset") filtered = allItems.filter(function(it){ return !state.statuses[it.code]; });
+    if(currentFilter === "na") filtered = allItems.filter(function(it){ return state.statuses[it.code] === "na"; });
+
+    var html = "";
+    html += '<div class="d-header"><h1>' + d.id + '. ' + esc(d.name) + '</h1><span class="dprog tabular">' + domainProgress(allItems) + '</span></div>';
+    html += '<div class="d-filter">' + filterButtons(allItems) + '</div>';
+
+    d.areas.forEach(function(a){
+      var aItems = filtered.filter(function(it){ return it.area === a.id; });
+      if(!aItems.length) return;
+      html += '<div class="area-section" id="area-' + a.id + '"><h3>' + a.id + ' ' + esc(a.name) + '</h3>';
+      aItems.forEach(function(it){ html += renderItemCard(it); });
+      html += '</div>';
+    });
+    if(!filtered.length){
+      html += '<p style="color:var(--fg-muted); padding:30px 0; text-align:center">이 필터에 해당하는 항목이 없습니다.</p>';
+    }
+
+    html += '<datalist id="ownerList">' + ownerOptions() + '</datalist>';
+
+    root.innerHTML = html;
+
+    root.querySelector(".d-filter").addEventListener("click", function(e){
+      var b = e.target.closest("button");
+      if(b){ currentFilter = b.getAttribute("data-f"); renderDomain(root, domainId); }
+    });
+    wireItemCards(root);
+
+    requestAnimationFrame(function(){
+      if(pendingScroll){
+        var el = root.querySelector('[data-code="' + pendingScroll + '"]');
+        if(el){ el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(function(){ el.classList.remove("flash"); }, 1700); }
+        pendingScroll = null;
+      } else if(pendingArea){
+        var sec = document.getElementById("area-" + pendingArea); // id에 점(.)이 있어 선택자로는 못 찾음
+        if(sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+        pendingArea = null;
+      }
+    });
+  }
+
+  function domainProgress(items){
+    var s = computeStats(items);
+    return s.answered + ' / ' + s.total + ' 응답 · 충족률 ' + (s.pct === null ? "0%" : s.pct + "%");
+  }
+  function filterButtons(items){
+    var count = function(fn){ return items.filter(function(it){ return fn(state.statuses[it.code]); }).length; };
+    return filterBtn("all", "전체 " + items.length)
+      + filterBtn("unset", "미평가 " + count(function(s){ return !s; }))
+      + filterBtn("unmet", "미흡·부분충족 " + count(function(s){ return s === "unmet" || s === "partial"; }))
+      + filterBtn("na", "해당없음 " + count(function(s){ return s === "na"; }));
+  }
+  // 상태를 바꾸면 목록은 그대로 두고 상단 충족률·필터 개수만 갱신
+  function refreshDomainHeader(){
+    var v = currentView();
+    if(v.view !== "domain") return;
+    var items = itemsInScope().filter(function(it){ return it.domain === v.domain; });
+    var prog = document.querySelector(".dprog"), bar = document.querySelector(".d-filter");
+    if(prog) prog.textContent = domainProgress(items);
+    if(bar) bar.innerHTML = filterButtons(items);
+  }
+
+  function filterBtn(key, label){
+    return '<button data-f="' + key + '" class="' + (currentFilter === key ? "active" : "") + '">' + label + '</button>';
+  }
+
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&quot;"; });
+  }
+
+  // ---------- 조치 계획 ----------
+  function actionOf(code){ return state.actions[code] || {}; }
+  function hasAction(code){ var a = actionOf(code); return !!(a.gap || a.owner || a.due); }
+  function needsAction(code){ var s = state.statuses[code]; return s === "unmet" || s === "partial" || hasAction(code); }
+  function todayStr(){
+    var d = new Date(), pad = function(n){ return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+  }
+  function planSummary(code){
+    var a = actionOf(code), parts = [];
+    parts.push("담당 " + (a.owner ? esc(a.owner) : "미정"));
+    if(a.due) parts.push("예정일 " + esc(a.due) + (a.due < todayStr() ? ' <span class="late">(기한 지남)</span>' : ""));
+    else parts.push("예정일 미정");
+    return '<span class="pplan">' + parts.join(" · ") + '</span>';
+  }
+  function ownerOptions(){
+    var seen = {};
+    Object.keys(state.actions).forEach(function(k){ var o = state.actions[k].owner; if(o) seen[o] = true; });
+    return Object.keys(seen).map(function(o){ return '<option value="' + esc(o) + '"></option>'; }).join("");
+  }
+  function renderActionBox(code){
+    var a = actionOf(code);
+    var html = '<div class="action-box"' + (needsAction(code) ? "" : " hidden") + '>';
+    html += '<div class="action-title">🛠 조치 계획</div>';
+    html += '<label class="wide">미흡사항<textarea data-f="gap" placeholder="무엇이 부족한지, 어떻게 조치할지">' + esc(a.gap) + '</textarea></label>';
+    html += '<label>담당자<input type="text" data-f="owner" list="ownerList" placeholder="예: 홍길동 / 정보보호팀" value="' + esc(a.owner) + '"></label>';
+    html += '<label>조치 예정일<input type="date" data-f="due" value="' + esc(a.due) + '"></label>';
+    html += '</div>';
+    return html;
+  }
+
+  function listBlock(title, arr){
+    if(!arr || !arr.length) return "";
+    return '<div class="blk"><b>' + title + '</b><ul>' + arr.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div>';
+  }
+
+  function renderItemCard(it){
+    var status = state.statuses[it.code] || "";
+    var note = state.notes[it.code] || "";
+    var pillClass = status || "unset";
+    var html = '<div class="item-card" data-code="' + it.code + '">';
+    html += '<div class="ihead"><div><div class="icode">' + it.code + '</div><h4>' + esc(it.title) + '</h4></div>';
+    html += '<span class="pill ' + pillClass + '">' + statusLabel(status) + '</span></div>';
+    html += '<p class="criteria">' + esc(it.criteria) + '</p>';
+    html += '<div class="status-row">';
+    [["met","충족"],["partial","부분충족"],["unmet","미흡"],["na","해당없음"]].forEach(function(p){
+      html += '<button class="status-btn' + (status === p[0] ? " active" : "") + '" data-s="' + p[0] + '">' + p[1] + '</button>';
+    });
+    html += '</div>';
+    html += renderActionBox(it.code);
+    html += '<textarea class="note-ta" placeholder="참고 메모 (증적 위치 등 — 이 브라우저에만 저장됨)">' + esc(note) + '</textarea>';
+    if((it.checks && it.checks.length) || it.detail){
+    html += '<details class="more"><summary>주요 확인사항·증거자료·결함사례 보기</summary><div class="more-body">';
+    html += listBlock("주요 확인사항", it.checks);
+    html += listBlock("관련 법규", it.law_refs);
+    html += listBlock("증거자료 예시", it.evidence);
+    html += listBlock("결함사례", it.defects);
+    if(it.detail){ html += '<div class="blk"><b>세부 설명</b><div class="detail-text">' + esc(it.detail) + '</div></div>'; }
+    html += '</div></details>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function wireItemCards(root){
+    root.querySelectorAll(".item-card").forEach(function(card){
+      var code = card.getAttribute("data-code");
+      card.querySelectorAll(".status-btn").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          var s = btn.getAttribute("data-s");
+          state.statuses[code] = (state.statuses[code] === s) ? null : s;
+          if(state.statuses[code] === null) delete state.statuses[code];
+          saveState();
+          card.querySelectorAll(".status-btn").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-s") === state.statuses[code]); });
+          var pill = card.querySelector(".pill");
+          var cur = state.statuses[code] || "";
+          pill.className = "pill " + (cur || "unset");
+          pill.textContent = statusLabel(cur);
+          card.querySelector(".action-box").hidden = !needsAction(code);
+          refreshDomainHeader();
+        });
+      });
+      card.querySelectorAll(".action-box [data-f]").forEach(function(el){
+        el.addEventListener("input", function(){
+          var a = state.actions[code] || (state.actions[code] = {});
+          var key = el.getAttribute("data-f");
+          if(el.value.trim()) a[key] = el.value; else delete a[key];
+          if(!Object.keys(a).length) delete state.actions[code];
+          saveState();
+        });
+        // 입력을 마치면 담당자 자동완성 목록 갱신
+        el.addEventListener("change", function(){
+          var list = document.getElementById("ownerList");
+          if(list) list.innerHTML = ownerOptions();
+        });
+      });
+      var ta = card.querySelector(".note-ta");
+      ta.addEventListener("input", function(){
+        if(ta.value.trim()) state.notes[code] = ta.value; else delete state.notes[code];
+        saveState();
+      });
+    });
+  }
+
+  // ---------- 전체 렌더 ----------
+  function render(){
+    var root = document.getElementById("app");
+    var v = currentView();
+    if(v.view === "domain" && !domainsInScope().some(function(x){ return x.id === v.domain; })){ location.hash = "#overview"; return; }
+    var crumbRow = document.getElementById("crumbRow");
+    if(v.view === "domain"){
+      var d = (DATA.domains || []).filter(function(x){ return x.id === v.domain; })[0];
+      document.getElementById("scopeSub").textContent = d ? (d.id + ". " + d.name) : "";
+      crumbRow.hidden = false;
+    } else {
+      document.getElementById("scopeSub").textContent = (state.scope === "isms" ? "80개" : "101개") + " 인증기준 · 비공식 사전점검 도구";
+      crumbRow.hidden = true;
+    }
+    document.getElementById("scopeIsmsP").classList.toggle("active", state.scope === "ismsp");
+    document.getElementById("scopeIsms").classList.toggle("active", state.scope === "isms");
+    showSavedTime();
+    if(v.view === "domain"){
+      renderDomain(root, v.domain);
+    } else {
+      renderOverview(root);
+    }
+  }
+
+  function exportReport(){
+    var items = itemsInScope();
+    var stats = computeStats(items);
+    var lines = [];
+    lines.push("ISMS-P 자가진단 결과 (" + (state.scope === "isms" ? "ISMS 80개" : "ISMS-P 101개") + " 기준)");
+    if(state.meta.company) lines.push("회사명: " + state.meta.company);
+    if(state.meta.inspector) lines.push("점검자: " + state.meta.inspector);
+    if(state.meta.date) lines.push("점검일자: " + state.meta.date);
+    lines.push("점검 진행률 " + stats.answered + "/" + stats.total + " · 충족률 " + (stats.pct === null ? "—" : stats.pct + "%") + " · 미흡 " + stats.unmet + "건 · 부분충족 " + stats.partial + "건");
+    lines.push("내보낸 시각: " + formatSavedTime(new Date().toISOString()));
+    lines.push("");
+    domainsInScope().forEach(function(d){
+      lines.push("## " + d.id + ". " + d.name);
+      items.filter(function(it){ return it.domain === d.id; }).forEach(function(it){
+        var s = state.statuses[it.code];
+        if(!s) return;
+        var line = "- [" + it.code + "] " + it.title + " : " + statusLabel(s);
+        if(state.notes[it.code]) line += " (메모: " + state.notes[it.code] + ")";
+        lines.push(line);
+        var a = actionOf(it.code);
+        if(a.gap) lines.push("  - 미흡사항: " + a.gap.replace(/\n/g, " / "));
+        if(a.owner) lines.push("  - 담당자: " + a.owner);
+        if(a.due) lines.push("  - 조치 예정일: " + a.due);
+      });
+      lines.push("");
+    });
+    lines.push("※ 비공식 자가점검 결과입니다. 공식 인증 심사 결과와 다를 수 있습니다.");
+    var text = lines.join("\n");
+    copyToClipboard(text, "결과를 클립보드에 복사했습니다");
+  }
+
+  function csvEscape(v){
+    v = String(v == null ? "" : v);
+    // 엑셀이 메모를 수식으로 실행하지 않도록 앞에 ' 를 붙인다
+    if(/^[=+@]|^-(?!\s)/.test(v)) v = "'" + v;
+    if(/[",\n]/.test(v)) return '"' + v.replace(/"/g, '""') + '"';
+    return v;
+  }
+
+  function exportCSV(){
+    var items = itemsInScope();
+    var rows = [
+      ["회사명", state.meta.company || ""],
+      ["점검자", state.meta.inspector || ""],
+      ["점검일자", state.meta.date || ""],
+      [],
+      ["코드", "영역", "분야", "항목", "상태", "미흡사항", "담당자", "조치 예정일", "메모"],
+    ];
+    domainsInScope().forEach(function(d){
+      items.filter(function(it){ return it.domain === d.id; }).forEach(function(it){
+        var s = state.statuses[it.code];
+        var a = actionOf(it.code);
+        rows.push([it.code, d.name, it.areaName, it.title, statusLabel(s), a.gap || "", a.owner || "", a.due || "", state.notes[it.code] || ""]);
+      });
+    });
+    // 엑셀에서 한글이 안 깨지도록 UTF-8 BOM 추가
+    var csv = "﻿" + rows.map(function(r){ return r.map(csvEscape).join(","); }).join("\r\n");
+    return csv;
+  }
+
+  function copyCSV(){
+    copyToClipboard(exportCSV(), "CSV를 클립보드에 복사했습니다 — 엑셀에 Ctrl+V로 붙여넣으세요");
+  }
+
+  function downloadCSV(){
+    var name = ["ISMS-P_자가진단", state.meta.company, state.meta.date].filter(Boolean).join("_");
+    saveFile(sanitizeFolderName(name) + ".csv", exportCSV());
+  }
+
+  function backupData(){
+    var copy = { app: "isms-p-selfcheck", version: 1, scope: state.scope, statuses: state.statuses, notes: state.notes, actions: state.actions, meta: state.meta };
+    saveFile("ISMS-P_백업_" + todayStr() + ".json", JSON.stringify(copy, null, 2));
+  }
+  // 백업 파일은 외부 입력이므로 아는 항목 코드와 문자열 값만 받아들인다
+  function parseBackup(text){
+    var raw = JSON.parse(text.replace(/^\uFEFF/, ""));
+    if(!raw || raw.app !== "isms-p-selfcheck") throw new Error("not a backup");
+    var out = { scope: raw.scope === "isms" ? "isms" : "ismsp", statuses: {}, notes: {}, actions: {}, meta: { company: "", inspector: "", date: "" } };
+    var str = function(v){ return typeof v === "string" ? v : ""; };
+    DATA.items.forEach(function(it){
+      var c = it.code;
+      var s = (raw.statuses || {})[c];
+      if(["met","partial","unmet","na"].indexOf(s) >= 0) out.statuses[c] = s;
+      var n = str((raw.notes || {})[c]);
+      if(n) out.notes[c] = n;
+      var a = (raw.actions || {})[c] || {}, kept = {};
+      ["gap","owner","due"].forEach(function(k){ if(str(a[k])) kept[k] = a[k]; });
+      if(Object.keys(kept).length) out.actions[c] = kept;
+    });
+    Object.keys(out.meta).forEach(function(k){ out.meta[k] = str((raw.meta || {})[k]); });
+    return out;
+  }
+  function restoreData(text){
+    var restored;
+    try{ restored = parseBackup(text); }
+    catch(e){ showToast("이 도구의 백업 파일이 아닙니다"); return; }
+    Object.assign(state, restored);
+    saveState(); render();
+    showToast("복원했습니다 — 응답 " + Object.keys(state.statuses).length + "건");
+  }
+
+  // 아티팩트에서는 downloads 기능으로, 로컬에서 열었을 때는 브라우저 기본 다운로드로 저장
+  var downloadsReady = (window.claude && window.claude.use) ? window.claude.use("downloads") : null;
+
+  function saveFile(filename, text){
+    var failMsg = "이 화면에서는 파일 저장이 안 됩니다";
+    if(!downloadsReady){
+      var url = URL.createObjectURL(new Blob([text], { type: "application/octet-stream" }));
+      var a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+      return;
+    }
+    downloadsReady.then(function(downloads){
+      if(!downloads){ showToast(failMsg); return; }
+      return downloads.save({ filename: filename, data: text }).then(function(){ showToast("파일을 저장했습니다"); });
+    }).catch(function(err){
+      if(err && err.code === "declined") return;
+      if(err && err.code === "rate_limited"){ showToast("잠시 후 다시 눌러주세요"); return; }
+      showToast(failMsg);
+    });
+  }
+
+  function copyToClipboard(text, successMsg){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ showToast(successMsg); }).catch(function(){ fallbackCopy(text, successMsg); });
+    } else { fallbackCopy(text, successMsg); }
+  }
+  function fallbackCopy(text, successMsg){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); showToast(successMsg); }
+    catch(e){ showToast("복사에 실패했습니다 — 직접 선택해 복사해주세요"); }
+    document.body.removeChild(ta);
+  }
+
+  document.getElementById("exportBtn").addEventListener("click", exportReport);
+  document.getElementById("exportCsvBtn").addEventListener("click", downloadCSV);
+  // 초기화는 두 번 눌러야 실행 (아티팩트에서는 confirm()을 쓸 수 없음)
+  var resetBtn = document.getElementById("resetBtn"), resetTimer = null, armedAt = 0;
+  function disarmReset(){
+    clearTimeout(resetTimer); armedAt = 0;
+    resetBtn.textContent = "초기화"; resetBtn.classList.remove("danger");
+  }
+  resetBtn.addEventListener("click", function(){
+    if(!armedAt){
+      armedAt = Date.now();
+      resetBtn.textContent = "한 번 더 누르면 삭제"; resetBtn.classList.add("danger");
+      showToast("응답·메모·조치 계획이 모두 지워집니다");
+      resetTimer = setTimeout(disarmReset, 4000);
+      return;
+    }
+    if(Date.now() - armedAt < 600) return; // 더블클릭으로 바로 지워지지 않게
+    disarmReset();
+    state.statuses = {}; state.notes = {}; state.actions = {}; saveState(); render();
+    showToast("모든 응답을 초기화했습니다");
+  });
+  document.getElementById("scopeIsmsP").addEventListener("click", function(){ state.scope = "ismsp"; saveState(); render(); });
+  document.getElementById("scopeIsms").addEventListener("click", function(){ state.scope = "isms"; saveState(); render(); });
+  var homeBtn = document.getElementById("homeBtn");
+  homeBtn.addEventListener("click", function(){ location.hash = "#overview"; });
+  homeBtn.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); location.hash = "#overview"; } });
+  document.getElementById("logo").addEventListener("click", function(){ location.hash = "#overview"; });
+  document.getElementById("crumbBack").addEventListener("click", function(){ location.hash = "#overview"; });
+
+  loadState();
+  function loadJson(url){
+    return fetch(url).then(function(r){ if(r.ok === false) throw new Error("HTTP " + r.status); return r.json(); });
+  }
+  loadJson("data.json").catch(function(){ return loadJson("data.public.json"); }).then(function(d){
+    DATA = d;
+    if(!location.hash) location.hash = "#overview";
+    render();
+  }).catch(function(err){
+    document.getElementById("app").innerHTML = '<p style="padding:40px 0; text-align:center; color:var(--bad)">데이터를 불러오지 못했습니다. (' + esc(err && err.message) + ')</p>';
+  });
+})();
+</script>
