@@ -283,6 +283,17 @@ main{padding-bottom:86px}
   .toast{bottom:120px; width:max-content; max-width:90vw}
 }
 
+header.top{padding-bottom:0}
+.tabs{margin-top:10px; gap:4px}
+.tabs a{padding:9px 16px; font-size:16px; font-weight:700; color:var(--fg-muted); text-decoration:none; border-bottom:3px solid transparent}
+.tabs a.active{color:var(--accent); border-bottom-color:var(--accent)}
+#crumbRow{padding-bottom:10px}
+.start-btn{display:flex; width:100%; justify-content:center; margin-bottom:14px}
+.domain-list{margin-bottom:18px}
+.priority-box + .export-row{margin-top:18px; margin-bottom:10px}
+.item-card{scroll-margin-top:180px}
+.area-section{scroll-margin-top:180px}
+
 @media (prefers-reduced-motion:reduce){ *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;} }
 </style>
 
@@ -301,6 +312,10 @@ main{padding-bottom:86px}
       <button id="scopeIsms" data-scope="isms">ISMS (80)</button>
     </div>
   </div>
+  <nav class="top-inner tabs">
+    <a id="tabCheck" href="#overview">📝 점검하기</a>
+    <a id="tabGuide" href="#guide">⚙️ 안내·설정</a>
+  </nav>
   <div class="top-inner" id="crumbRow" hidden style="padding-top:8px">
     <button class="crumb-back" id="crumbBack">← 전체 개요로</button>
   </div>
@@ -448,6 +463,7 @@ main{padding-bottom:86px}
   function currentView(){
     var h = (location.hash || "#overview").slice(1);
     if(h === "overview") return { view: "overview" };
+    if(h === "guide") return { view: "guide" };
     var m = /^d([123])$/.exec(h);
     if(m) return { view: "domain", domain: m[1] };
     return { view: "overview" };
@@ -455,13 +471,12 @@ main{padding-bottom:86px}
 
   window.addEventListener("hashchange", render);
 
-  // ---------- 렌더링: 개요 ----------
-  function renderOverview(root){
+  // ---------- 렌더링: 안내·설정 ----------
+  function renderGuide(root){
     var items = itemsInScope();
-    var stats = computeStats(items);
     var domains = domainsInScope();
-
-    var html = "";
+    var go = '<button class="big-btn primary start-btn" data-start>📝 점검하러 가기 →</button>';
+    var html = go;
 
     // ---- 안내 박스 1: 비공식 도구 안내 ----
     html += '<details class="info-box" open>';
@@ -523,6 +538,55 @@ main{padding-bottom:86px}
     html += '<p class="hint">예: <code>C:\\증적자료_백업</code> 폴더를 새로 만들어 그 안에 두고 실행하면, 그 위치에 <code>증적자료</code> 폴더가 생깁니다.</p>';
     html += '</div></details>';
 
+    html += '<details class="info-box neutral-box">';
+    html += '<summary>💾 입력 내용 백업·복원</summary>';
+    html += '<div class="info-body">';
+    html += '<p>입력 내용은 이 브라우저에만 있습니다. 브라우저 기록을 지우거나 PC를 바꾸기 전에 백업하세요.</p>';
+    html += '<div class="backup-row"><button class="status-btn" id="backupBtn">백업 파일 저장</button><button class="status-btn" id="restoreBtn">백업 파일에서 복원</button>';
+    html += '<input type="file" id="restoreFile" accept=".json,application/json" hidden></div>';
+    html += '<p class="hint">복원하면 지금 입력한 내용은 백업 파일 내용으로 바뀝니다.</p>';
+    html += '</div></details>';
+
+    html += go;
+
+    root.innerHTML = html;
+
+    root.querySelectorAll("[data-start]").forEach(function(b){
+      b.addEventListener("click", function(){ location.hash = "#overview"; });
+    });
+    ["metaCompany", "metaInspector", "metaDate"].forEach(function(id){
+      var key = id === "metaCompany" ? "company" : id === "metaInspector" ? "inspector" : "date";
+      var el = document.getElementById(id);
+      if(el) el.addEventListener("input", function(){ state.meta[key] = el.value; saveState(); });
+    });
+
+    var restoreFile = document.getElementById("restoreFile");
+    document.getElementById("backupBtn").addEventListener("click", backupData);
+    document.getElementById("restoreBtn").addEventListener("click", function(){ restoreFile.click(); });
+    restoreFile.addEventListener("change", function(){
+      var f = restoreFile.files[0];
+      if(!f) return;
+      var reader = new FileReader();
+      reader.onload = function(){ restoreData(String(reader.result)); };
+      reader.readAsText(f, "utf-8");
+      restoreFile.value = "";
+    });
+    var copyScriptBtn = document.getElementById("copyScriptBtn");
+    if(copyScriptBtn) copyScriptBtn.addEventListener("click", function(){ copyToClipboard(buildFolderScript(items, domains), "스크립트를 복사했습니다 — 메모장에 붙여넣고 make_folders.bat로 저장하세요"); });
+  }
+
+  // ---------- 렌더링: 점검 현황 ----------
+  function renderOverview(root){
+    var items = itemsInScope();
+    var stats = computeStats(items);
+    var domains = domainsInScope();
+
+    var html = "";
+
+    var next = items.filter(function(it){ return !state.statuses[it.code]; })[0];
+    if(next){
+      html += '<button class="big-btn primary start-btn" id="continueBtn">' + (stats.answered ? "▶ 이어서 점검 (" + next.code + " " + esc(next.title) + ")" : "▶ 점검 시작하기") + '</button>';
+    }
     var overallPct = stats.total ? Math.round((stats.answered / stats.total) * 100) : 0;
     html += '<div class="hero-progress"><div class="hp-top"><span class="hp-label">전체 점검 진행률</span>';
     html += '<span class="hp-num tabular">' + stats.answered + ' / ' + stats.total + ' <small>(' + overallPct + '%)</small></span></div>';
@@ -538,28 +602,7 @@ main{padding-bottom:86px}
       html += '<span class="hp-domain-count tabular">' + dStats.answered + '/' + dStats.total + '</span>';
       html += '</div>';
     });
-    html += '</div></div>';
-
-    html += '<div class="export-row">';
-    html += '<button class="big-btn primary" id="downloadCsvBtnMain">📥 엑셀용 파일 다운로드 (CSV)</button>';
-    html += '<button class="big-btn" id="exportBtnMain">📋 결과 복사하기</button>';
-    html += '<button class="big-btn" id="exportCsvBtnMain">📄 CSV 복사</button>';
-    html += '<span class="export-hint">다운로드한 CSV 파일은 엑셀에서 바로 열립니다</span>';
     html += '</div>';
-
-    html += '<details class="info-box neutral-box">';
-    html += '<summary>💾 입력 내용 백업·복원</summary>';
-    html += '<div class="info-body">';
-    html += '<p>입력 내용은 이 브라우저에만 있습니다. 브라우저 기록을 지우거나 PC를 바꾸기 전에 백업하세요.</p>';
-    html += '<div class="backup-row"><button class="status-btn" id="backupBtn">백업 파일 저장</button><button class="status-btn" id="restoreBtn">백업 파일에서 복원</button>';
-    html += '<input type="file" id="restoreFile" accept=".json,application/json" hidden></div>';
-    html += '<p class="hint">복원하면 지금 입력한 내용은 백업 파일 내용으로 바뀝니다.</p>';
-    html += '</div></details>';
-
-    html += '<div class="overview-grid">';
-    html += statCard("점검 진행률", stats.answered + " / " + stats.total, "항목");
-    html += statCard("충족률", (stats.pct === null ? 0 : stats.pct) + "%", stats.pct === null ? "아직 응답 없음" : "(해당없음 제외, 응답 기준)");
-    html += statCard("미흡 항목", String(stats.unmet), "건 · 부분충족 " + stats.partial + "건");
     html += '</div>';
 
     html += '<div class="domain-list">';
@@ -580,6 +623,12 @@ main{padding-bottom:86px}
       });
       html += '</div>';
     });
+    html += '</div>';
+
+    html += '<div class="overview-grid">';
+    html += statCard("점검 진행률", stats.answered + " / " + stats.total, "항목");
+    html += statCard("충족률", (stats.pct === null ? 0 : stats.pct) + "%", stats.pct === null ? "아직 응답 없음" : "(해당없음 제외, 응답 기준)");
+    html += statCard("미흡 항목", String(stats.unmet), "건 · 부분충족 " + stats.partial + "건");
     html += '</div>';
 
     var severityRank = { unmet: 0, partial: 1 };
@@ -604,14 +653,23 @@ main{padding-bottom:86px}
     });
     html += '</div>';
 
+    html += '<div class="export-row">';
+    html += '<button class="big-btn primary" id="downloadCsvBtnMain">📥 엑셀용 파일 다운로드 (CSV)</button>';
+    html += '<button class="big-btn" id="exportBtnMain">📋 결과 복사하기</button>';
+    html += '<button class="big-btn" id="exportCsvBtnMain">📄 CSV 복사</button>';
+    html += '<span class="export-hint">다운로드한 CSV 파일은 엑셀에서 바로 열립니다</span>';
+    html += '</div>';
+
+    html += '<p class="export-hint">비공식 자가점검 도구입니다. 판단 기준과 설정은 <a href="#guide">안내·설정</a>에서 확인하세요.</p>';
+
     root.innerHTML = html;
 
-    ["metaCompany", "metaInspector", "metaDate"].forEach(function(id){
-      var key = id === "metaCompany" ? "company" : id === "metaInspector" ? "inspector" : "date";
-      var el = document.getElementById(id);
-      if(el) el.addEventListener("input", function(){ state.meta[key] = el.value; saveState(); });
+    var continueBtn = document.getElementById("continueBtn");
+    if(continueBtn) continueBtn.addEventListener("click", function(){
+      var next = items.filter(function(it){ return !state.statuses[it.code]; })[0];
+      currentFilter = "all"; pendingScroll = next.code; pendingArea = null;
+      location.hash = "#d" + next.domain;
     });
-
     root.querySelectorAll(".area-row").forEach(function(row){
       row.addEventListener("click", function(){
         pendingScroll = null; pendingArea = row.getAttribute("data-area");
@@ -627,19 +685,6 @@ main{padding-bottom:86px}
     if(exportCsvBtnMain) exportCsvBtnMain.addEventListener("click", copyCSV);
     var downloadCsvBtnMain = document.getElementById("downloadCsvBtnMain");
     if(downloadCsvBtnMain) downloadCsvBtnMain.addEventListener("click", downloadCSV);
-    var restoreFile = document.getElementById("restoreFile");
-    document.getElementById("backupBtn").addEventListener("click", backupData);
-    document.getElementById("restoreBtn").addEventListener("click", function(){ restoreFile.click(); });
-    restoreFile.addEventListener("change", function(){
-      var f = restoreFile.files[0];
-      if(!f) return;
-      var reader = new FileReader();
-      reader.onload = function(){ restoreData(String(reader.result)); };
-      reader.readAsText(f, "utf-8");
-      restoreFile.value = "";
-    });
-    var copyScriptBtn = document.getElementById("copyScriptBtn");
-    if(copyScriptBtn) copyScriptBtn.addEventListener("click", function(){ copyToClipboard(buildFolderScript(items, domains), "스크립트를 복사했습니다 — 메모장에 붙여넣고 make_folders.bat로 저장하세요"); });
     root.querySelectorAll(".hp-domain-row").forEach(function(row){
       row.addEventListener("click", function(){ location.hash = "#" + row.getAttribute("data-goto"); });
     });
@@ -837,6 +882,7 @@ main{padding-bottom:86px}
   }
 
   // ---------- 전체 렌더 ----------
+  var lastViewKey = "";
   function render(){
     var root = document.getElementById("app");
     var v = currentView();
@@ -853,8 +899,15 @@ main{padding-bottom:86px}
     document.getElementById("scopeIsmsP").classList.toggle("active", state.scope === "ismsp");
     document.getElementById("scopeIsms").classList.toggle("active", state.scope === "isms");
     showSavedTime();
+    document.getElementById("tabCheck").classList.toggle("active", v.view !== "guide");
+    document.getElementById("tabGuide").classList.toggle("active", v.view === "guide");
+    var viewKey = v.view + (v.domain || "");
+    if(viewKey !== lastViewKey && !pendingScroll && !pendingArea) window.scrollTo(0, 0);
+    lastViewKey = viewKey;
     if(v.view === "domain"){
       renderDomain(root, v.domain);
+    } else if(v.view === "guide"){
+      renderGuide(root);
     } else {
       renderOverview(root);
     }
@@ -1033,7 +1086,7 @@ main{padding-bottom:86px}
   }
   loadJson("data.json").catch(function(){ return loadJson("data.public.json"); }).then(function(d){
     DATA = d;
-    if(!location.hash) location.hash = "#overview";
+    if(!location.hash) location.hash = Object.keys(state.statuses).length ? "#overview" : "#guide";
     render();
   }).catch(function(err){
     document.getElementById("app").innerHTML = '<p style="padding:40px 0; text-align:center; color:var(--bad)">데이터를 불러오지 못했습니다. (' + esc(err && err.message) + ')</p>';
