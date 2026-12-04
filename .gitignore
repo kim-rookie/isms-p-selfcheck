@@ -17,3 +17,6 @@ Thumbs.db
 ISMS-P_*.csv
 ISMS-P_*.json
 증적자료/
+
+dist/
+build/

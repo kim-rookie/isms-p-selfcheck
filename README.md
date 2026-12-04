@@ -1,5 +1,7 @@
 # ISMS-P 자가진단
 
+### 👉 [바로 써보기 — kim-rookie.github.io/isms-p-selfcheck](https://kim-rookie.github.io/isms-p-selfcheck/)
+
 ISMS-P 101개 인증기준(ISMS는 80개)을 브라우저에서 스스로 점검하는 **비공식** 도구입니다.
 설치나 회원가입이 필요 없고, 입력한 내용은 브라우저 밖으로 전송되지 않습니다.
 
@@ -17,15 +19,32 @@ ISMS-P 101개 인증기준(ISMS는 80개)을 브라우저에서 스스로 점검
 
 "부분충족" 같은 4단계 구분은 이 도구의 자체 척도입니다. 공식 판정은 적합/결함입니다.
 
-## 실행
+## 내 PC에서 실행
+
+### 설치 없이 (Windows)
+
+**[Releases](../../releases/latest)** 에서 `isms-p-selfcheck-<버전>-windows-x64.exe` 를 받아 실행하면 브라우저가 열립니다.
+
+- Python 설치가 필요 없고, 인터넷 없이도 동작합니다(글꼴만 기본 글꼴로 바뀝니다).
+- SmartScreen 경고가 뜨면 **추가 정보 → 실행**. 함께 올린 `.sha256` 파일로 무결성을 확인할 수 있습니다.
+- 검은 창을 닫으면 종료됩니다.
+
+### 소스로 실행 (Python 3.8 이상)
+
+Windows는 `start.bat` 더블클릭, 그 외에는 다음 명령을 실행합니다.
 
 ```sh
-python -m http.server 8000 --directory site
+python run.py
 ```
 
-브라우저에서 <http://localhost:8000> 을 엽니다. `index.html`을 더블클릭해서 열면 데이터를 불러오지 못합니다.
+추가 패키지는 필요 없습니다. 내 PC(127.0.0.1:8765)에서만 접속됩니다.
+`index.html`을 직접 더블클릭하면 데이터를 불러오지 못합니다.
 
-GitHub Pages로 배포하려면 저장소 **Settings → Pages → Source**를 **GitHub Actions**로 지정합니다.
+> 입력 내용은 실행 방식(웹사이트 / 내 PC)마다 따로 저장됩니다. 옮기려면 **안내·설정 → 백업·복원**을 쓰세요.
+
+## 웹사이트 배포
+
+`main`에 push하면 GitHub Pages에 배포되고, `v1.0.0` 형식의 태그를 push하면 exe가 Release에 올라갑니다.
 
 ## 데이터와 저작권
 
@@ -44,7 +63,7 @@ python parse_guide.py
 python build_data.py
 ```
 
-생성된 `site/data.json`이 있으면 도구가 이 파일을 우선 사용합니다. 이 파일은 커밋하거나 배포하지 마세요.
+생성된 `site/data.json`이 있으면 도구가 이 파일을 우선 사용합니다(exe는 `data.json`을 exe와 같은 폴더에 두면 사용). 이 파일은 커밋하거나 배포하지 마세요.
 
 ## 개인정보와 보안
 
@@ -55,6 +74,8 @@ python build_data.py
 ## 구조
 
 ```
+run.py, start.bat      내 PC에서 실행
+tools/build_exe.py     Windows exe 빌드
 site/index.html        도구 본체 (바닐라 JS)
 site/data.public.json  공개용 항목 데이터
 _src/                  안내서 PDF → JSON 변환 스크립트

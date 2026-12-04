@@ -1,0 +1,57 @@
+name: release
+
+# v1.2.3 형식의 태그를 push 하면 Windows exe 를 빌드해 GitHub Release 에 올린다.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build exe
+        run: |
+          python -m pip install pyinstaller
+          python tools/build_exe.py
+
+      - name: Smoke test exe
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\isms-p-selfcheck.exe -ArgumentList "--no-browser","--port","8799" -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 30 -and -not $ok; $i++) {
+            Start-Sleep 1
+            try { $ok = (Invoke-WebRequest http://127.0.0.1:8799/ -UseBasicParsing).StatusCode -eq 200 } catch {}
+          }
+          $n = (Invoke-RestMethod http://127.0.0.1:8799/data.public.json).items.Count
+          $full = curl.exe -s -o NUL -w "%{http_code}" http://127.0.0.1:8799/data.json
+          Stop-Process -Name isms-p-selfcheck -Force
+          if (-not $ok -or $n -ne 101 -or $full -ne "404") { throw "exe smoke test failed: ok=$ok items=$n full=$full" }
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $name = "isms-p-selfcheck-${{ github.ref_name }}-windows-x64"
+          Copy-Item dist\isms-p-selfcheck.exe "$name.exe"
+          (Get-FileHash "$name.exe" -Algorithm SHA256).Hash.ToLower() + "  $name.exe" | Out-File -Encoding ascii "$name.exe.sha256"
+          $notes = @"
+          ## 다운로드
+          **$name.exe** 를 받아 실행하면 브라우저가 열립니다. Python 설치가 필요 없습니다.
+
+          - 처음 실행하면 Windows SmartScreen 이 "알 수 없는 게시자" 경고를 띄울 수 있습니다 (코드 서명 인증서가 없는 개인 프로젝트).
+            **추가 정보 → 실행** 을 누르면 됩니다. 이 파일은 GitHub Actions 에서 공개된 소스로 빌드되었습니다.
+          - 무결성 확인: ``certutil -hashfile $name.exe SHA256`` 결과를 함께 올린 .sha256 파일과 비교하세요.
+          - 입력 내용은 PC 의 브라우저에만 저장됩니다 (127.0.0.1 전용).
+          - 항목 번호·이름·인증기준만 포함합니다. 안내서 해설은 포함하지 않습니다.
+          "@
+          gh release create "${{ github.ref_name }}" "$name.exe" "$name.exe.sha256" --title "${{ github.ref_name }}" --notes $notes
